@@ -5,7 +5,7 @@ A pour-over timer and grind dial-in log for a Chemex and a Timemore C3 ESP. It r
 ## Put it on an iPhone
 
 1. In this repo, open **Settings > Pages** and set **Source** to **GitHub Actions**.
-2. Open **Actions > Build and deploy** and re-run the latest run. Every push to the default branch deploys after that.
+2. Open **Actions > Build and deploy** and tap **Run workflow**. Every push to the default branch deploys after that.
 3. Open the Pages address in Safari, tap **Share**, then **Add to Home Screen**.
 
 Install it before logging brews. The Home Screen app keeps its own data, separate from Safari.
