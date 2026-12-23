@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { bagLevel } from './bags';
 import { parseClock, parseIsoDay, fmtClock } from './format';
 import { formatClicks, grindBatches, MAX_CLICKS, MIN_CLICKS, parseGrind, shiftGrind } from './grind';
-import { DEFAULT_RECIPE, paceAt, scheduleError, stageIndexAt, stagesFor, verdictFor, windowFor } from './recipe';
+import { DEFAULT_RECIPE, gramsAt, paceAt, scheduleError, stageIndexAt, stagesFor, verdictFor, windowFor } from './recipe';
 import { seedData } from './seed';
 import { parseBackup, parseData, parseState, serializeBackup } from './storage';
-import { compareToLast, suggest, toggleTag } from './suggest';
+import { suggest, toggleTag } from './suggest';
 import { crossedBoundary, elapsedMs, pauseClock, resumeClock } from './timer';
 import type { AppState, Recipe, TasteTag } from './types';
 
@@ -56,6 +56,10 @@ describe('recipe', () => {
   it('paces the main pours but not the bloom', () => {
     const s = stagesFor(recipe());
     expect([10, 45, 75, 105, 150].map((t) => paceAt(s, t))).toEqual([null, 40, 116, 192, null]);
+  });
+  it('fills the jug to the bloom, holds, then follows the pours', () => {
+    const s = stagesFor(recipe());
+    expect([0, 5, 10, 44, 75, 105, 150, 400].map((t) => gramsAt(s, t))).toEqual([0, 20, 40, 40, 116, 192, 320, 320]);
   });
   it('rejects impossible schedules', () => {
     const sch = DEFAULT_RECIPE.schedule;
@@ -145,10 +149,6 @@ describe('suggestions', () => {
     expect(toggleTag(['balanced'], 'sour')).toEqual(['sour']);
     expect(toggleTag(['watery', 'sour'], 'strong')).toEqual(['sour', 'strong']);
     expect(toggleTag(['sour'], 'sour')).toEqual([]);
-  });
-  it('describes the next brew against the last', () => {
-    expect(compareToLast(recipe({ grind: '1.7.0' }), recipe())).toBe('1 click coarser');
-    expect(compareToLast(recipe(), recipe())).toBe('same as last time');
   });
 });
 

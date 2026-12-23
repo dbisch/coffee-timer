@@ -4,7 +4,8 @@ import { fmtClock, fmtDay, fmtNum, fmtRatio, fmtTime } from '../lib/format';
 import { windowFor } from '../lib/recipe';
 import { useStore } from '../lib/store';
 import type { Brew } from '../lib/types';
-import { NoteField, Rating, SuggestionCard, TasteTags } from './Tasting';
+import { suggest } from '../lib/suggest';
+import { ApplyButton, NoteField, Rating, SuggestionCard, TasteTags } from './Tasting';
 import { TimeSheet } from './TimeSheet';
 import { Button, Sheet, TextButton } from './ui';
 import { WindowMeter } from './WindowMeter';
@@ -14,6 +15,7 @@ export function BrewSheet({ brew, isLatest, onClose }: { brew: Brew; isLatest: b
   const [fixing, setFixing] = useState(false);
   const { recipe } = brew;
   const window = windowFor(recipe.dose, settings);
+  const suggestion = isLatest ? suggest(brew, window) : null;
   const facts = [
     ['Coffee', `${fmtNum(recipe.dose)} g`],
     ['Water', `${brew.water} g`],
@@ -45,12 +47,17 @@ export function BrewSheet({ brew, isLatest, onClose }: { brew: Brew; isLatest: b
               </div>
             ))}
           </dl>
-          <TasteTags brew={brew} />
+          <TasteTags brew={brew} tone="bg-field" />
           <div className="mb-4 mt-3 grid gap-2">
             <Rating brew={brew} />
-            <NoteField brew={brew} />
+            <NoteField brew={brew} tone="bg-field" />
           </div>
-          {isLatest && <SuggestionCard brew={brew} window={window} onApplied={close} />}
+          {suggestion && (
+            <div className="grid gap-2.5">
+              <SuggestionCard suggestion={suggestion} tone="bg-field" />
+              <ApplyButton suggestion={suggestion} onApplied={close} />
+            </div>
+          )}
           <Button
             tone="field"
             className="mt-2.5"

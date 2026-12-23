@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ChevronRight, Pencil } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ChevronRight, Pencil, Plus } from 'lucide-react';
 import { setActiveBag } from '../lib/actions';
 import { bagLevel, ROASTS } from '../lib/bags';
 import { daysBetween, fmtDay, fmtNum, parseIsoDay, plural } from '../lib/format';
@@ -7,7 +7,8 @@ import { useNow } from '../lib/hooks';
 import { useStore } from '../lib/store';
 import type { Bag } from '../lib/types';
 import { BagSheet } from '../components/BagSheet';
-import { Button, Card, CardHead, CheckCircle, cx, RoundButton, TextButton } from '../components/ui';
+import { TopBar } from '../components/TopBar';
+import { Button, Card, CheckCircle, cx, RoundButton } from '../components/ui';
 
 const roastLabel = (b: Bag) => `${b.roast === 'medium-dark' ? 'Medium-dark' : ROASTS.find((r) => r.value === b.roast)!.label} roast`;
 
@@ -18,7 +19,7 @@ function roastedOn(bag: Bag, now: number): string {
   return days <= 1 ? `Roasted ${fmtDay(at, now).toLowerCase()}` : `Roasted ${fmtDay(at, now)}, ${plural(days, 'day')} ago`;
 }
 
-export function Beans() {
+export function Beans({ banner }: { banner: ReactNode }) {
   const bags = useStore((s) => s.bags);
   const brews = useStore((s) => s.brews);
   const activeId = useStore((s) => s.activeBagId);
@@ -29,12 +30,14 @@ export function Beans() {
 
   return (
     <>
-      <div className="grid gap-2.5 pt-1.5">
+      <TopBar title="Beans" action={<RoundButton icon={Plus} label="Add bag" onClick={() => setEditing('new')} />} />
+      {banner}
+      <div className="grid gap-2.5">
         {active && level ? (
           <Card className="rise relative overflow-hidden pb-6">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
-                <h1 className="title text-xl leading-tight">{active.name}</h1>
+                <h2 className="title text-xl leading-tight">{active.name}</h2>
                 <p className="mt-1 text-[15px] text-muted">
                   {roastLabel(active)}. {roastedOn(active, now)}
                 </p>
@@ -60,20 +63,20 @@ export function Beans() {
                 <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
               </button>
             )}
-            <span aria-hidden className={cx('absolute bottom-0 left-0 h-[7px] transition-[width] duration-500', level.low ? 'bg-s2' : 'bg-s1')} style={{ width: `${level.fraction * 100}%` }} />
+            <span aria-hidden className={cx('absolute bottom-0 left-0 h-[7px] transition-[width] duration-500', level.low ? 'bg-s2' : 'bg-ink')} style={{ width: `${level.fraction * 100}%` }} />
           </Card>
         ) : (
           <Card className="rise">
-            <h1 className="display text-[35px]">No beans yet</h1>
+            <h2 className="title text-xl">No bags yet</h2>
             <p className="mb-5 mt-2 text-muted">Add a bag and each brew will be taken off its weight.</p>
             <Button onClick={() => setEditing('new')}>Add a bag</Button>
           </Card>
         )}
 
-        {bags.length > 0 && (
+        {bags.length > 1 && (
           <Card className="rise pb-1.5">
-            <CardHead title="Bags" sub="Tap to brew from" action={<TextButton onClick={() => setEditing('new')}>Add bag</TextButton>} />
-            <ul className="mt-2">
+            <h2 className="text-[15px] text-muted">Brewing from</h2>
+            <ul className="mt-1">
               {bags.map((b) => {
                 const l = bagLevel(b, brews);
                 return (

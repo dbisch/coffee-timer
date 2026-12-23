@@ -70,6 +70,7 @@ export function RoundButton({
   size = 44,
   tone = 'card',
   pressed,
+  disabled,
 }: {
   icon: LucideIcon;
   label: string;
@@ -77,17 +78,19 @@ export function RoundButton({
   size?: number;
   tone?: 'card' | 'field';
   pressed?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
       aria-pressed={pressed}
+      disabled={disabled}
       onClick={onClick}
       style={{ width: size, height: size }}
       className={cx('grid shrink-0 place-items-center rounded-full', tone === 'card' ? 'bg-card' : 'bg-field')}
     >
-      <Icon size={size > 50 ? 24 : 20} strokeWidth={2} aria-hidden />
+      <Icon size={size > 60 ? 26 : size > 50 ? 22 : 20} strokeWidth={2} aria-hidden />
     </button>
   );
 }
@@ -348,13 +351,13 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   );
 }
 
-export function ToastHost({ raised }: { raised: boolean }) {
+export function ToastHost({ bottom }: { bottom: string }) {
   const toast = useToast();
   return (
     <div
       aria-live="polite"
       className="pointer-events-none fixed inset-x-0 z-40 mx-auto max-w-[520px] px-4"
-      style={{ bottom: `calc(max(12px, env(safe-area-inset-bottom)) + ${raised ? 168 : 92}px)` }}
+      style={{ bottom }}
     >
       {toast && (
         <div key={toast.id} className="rise pointer-events-auto flex min-h-14 items-center gap-3 rounded-[20px] bg-solid pl-5 pr-2 text-on-solid shadow-xl">

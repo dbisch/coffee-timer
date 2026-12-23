@@ -79,6 +79,19 @@ export function paceAt(stages: readonly Stage[], seconds: number): number | null
   return Math.round(prev.target + (stage.target - prev.target) * t);
 }
 
+/** The bloom goes in fast and then rests, so the jug fills to its mark early and waits there. */
+const BLOOM_POUR_SECONDS = 10;
+
+/** Grams that should be in the brewer at this second. Drives the jug; paceAt is the number we show. */
+export function gramsAt(stages: readonly Stage[], seconds: number): number {
+  const i = stageIndexAt(stages, seconds);
+  const stage = stages[i];
+  if (!stage) return stages.at(-1)!.target;
+  const prev = stages[i - 1];
+  if (!prev) return stage.target * Math.min(1, seconds / BLOOM_POUR_SECONDS);
+  return prev.target + ((stage.target - prev.target) * (seconds - stage.start)) / (stage.end - stage.start);
+}
+
 export interface Window {
   min: number;
   max: number;

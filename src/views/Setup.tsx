@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Download, Share, Upload } from 'lucide-react';
+import { Download, Share, Upload, X } from 'lucide-react';
 import { replaceData, setSettings } from '../lib/actions';
 import { exportBackup } from '../lib/backup';
 import { fmtClock, plural } from '../lib/format';
@@ -9,7 +9,8 @@ import { parseBackup } from '../lib/storage';
 import { useStore } from '../lib/store';
 import { showToast } from '../lib/toast';
 import type { AppData } from '../lib/types';
-import { Button, Card, CardHead, ClockField, NumberField, Sheet, Switch, TextButton } from '../components/ui';
+import { TopBar } from '../components/TopBar';
+import { Button, Card, CardHead, ClockField, NumberField, RoundButton, Sheet, Switch, TextButton } from '../components/ui';
 
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -79,7 +80,7 @@ function ImportSheet({ data, onClose }: { data: AppData; onClose: () => void }) 
   );
 }
 
-export function Setup() {
+export function Setup({ onClose }: { onClose: () => void }) {
   const settings = useStore((s) => s.settings);
   const file = useRef<HTMLInputElement>(null);
   const [editingWindow, setEditingWindow] = useState(false);
@@ -88,8 +89,8 @@ export function Setup() {
   const big = windowFor(30, settings);
 
   return (
-    <div className="grid gap-2.5 pt-1.5">
-      <h1 className="sr-only">Setup</h1>
+    <div className="grid gap-2.5">
+      <TopBar title="Setup" action={<RoundButton icon={X} label="Close setup" onClick={onClose} />} />
       {!isInstalled() && (
         <Card className="rise">
           <CardHead title="Add to Home Screen" />

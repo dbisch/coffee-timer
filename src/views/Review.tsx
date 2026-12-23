@@ -1,63 +1,63 @@
 import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { backToTimer, closeReview } from '../lib/actions';
 import { fmtClock } from '../lib/format';
 import { verdictFor, windowFor } from '../lib/recipe';
 import { useStore } from '../lib/store';
+import { suggest } from '../lib/suggest';
 import type { Brew } from '../lib/types';
-import { NoteField, Rating, SuggestionCard, TasteTags } from '../components/Tasting';
+import { ApplyButton, NoteField, Rating, SuggestionCard, TasteTags } from '../components/Tasting';
 import { TimeSheet } from '../components/TimeSheet';
-import { Button, Card, CardHead, TextButton } from '../components/ui';
-import { WindowMeter } from '../components/WindowMeter';
+import { Button, TextButton } from '../components/ui';
 
 export function Review({ brew }: { brew: Brew }) {
   const settings = useStore((s) => s.settings);
   const [fixing, setFixing] = useState(false);
   const window = windowFor(brew.recipe.dose, settings);
   const verdict = verdictFor(brew.totalMs, window);
-  const sec = brew.totalMs / 1000;
-  const pourEnd = brew.recipe.schedule.finalEnd;
+  const suggestion = suggest(brew, window);
+  const timing = verdict.kind === 'ok' ? 'right in your window' : `${fmtClock(verdict.by)} too ${verdict.kind === 'long' ? 'long' : 'fast'}`;
 
   return (
-    <>
-      <div className="rise pb-6 pt-1.5">
-        <h1 className="display text-[35px]">Drained at {fmtClock(sec)}</h1>
-        <p className="display text-[35px] text-soft">
-          {verdict.kind === 'ok' ? 'Right in your window' : `${fmtClock(verdict.by)} ${verdict.kind === 'long' ? 'too long' : 'too fast'}`}
-        </p>
+    <div className="flex min-h-[calc(100dvh-env(safe-area-inset-top))] flex-col">
+      <header className="flex h-16 shrink-0 items-center justify-between">
+        <button type="button" onClick={backToTimer} className="-ml-1 flex min-h-11 items-center gap-1.5 px-1 text-[15px] font-medium">
+          <ArrowLeft size={18} aria-hidden />
+          Still draining
+        </button>
+        <TextButton onClick={closeReview}>{brew.tags.length > 0 ? 'Keep my recipe' : 'Taste later'}</TextButton>
+      </header>
+
+      <h1 className="display mt-1 text-[40px]">How does it taste?</h1>
+      <p className="mt-1.5 flex items-baseline gap-3 text-[17px] text-muted">
+        <span>
+          Drained at {fmtClock(brew.totalMs / 1000)}, {timing}
+        </span>
+        <button type="button" onClick={() => setFixing(true)} className="-my-3 py-3 font-medium text-ink">
+          Fix
+        </button>
+      </p>
+
+      <div className="mt-5">
+        <TasteTags brew={brew} />
       </div>
+      <div className="my-2.5">
+        <Rating brew={brew} />
+        <NoteField brew={brew} />
+      </div>
+      {suggestion && <SuggestionCard suggestion={suggestion} />}
 
-      <div className="grid gap-2.5">
-        <Card className="rise">
-          <CardHead title="How does it taste?" />
-          <div className="mt-3.5">
-            <TasteTags brew={brew} />
-          </div>
-          <div className="-mb-2 mt-1.5">
-            <Rating brew={brew} />
-          </div>
-        </Card>
-
-        <SuggestionCard brew={brew} window={window} onApplied={closeReview} />
-
-        <NoteField brew={brew} className="bg-card" />
-
-        <Card className="rise pb-2">
-          <CardHead title="Drawdown" sub={`${fmtClock(Math.max(0, sec - pourEnd))} after the last pour`} />
-          <div className="mt-6">
-            <WindowMeter seconds={sec} window={window} from={pourEnd} />
-          </div>
-          <div className="mt-3 flex justify-between border-t border-line py-1">
-            <TextButton onClick={backToTimer}>Still draining</TextButton>
-            <TextButton onClick={() => setFixing(true)}>Fix time</TextButton>
-          </div>
-        </Card>
-
-        <Button tone="field" className="bg-card!" onClick={closeReview}>
-          Done, keep my recipe
-        </Button>
+      <div className="pb-safe sticky bottom-0 mt-auto bg-page pt-3">
+        {suggestion ? (
+          <ApplyButton suggestion={suggestion} onApplied={closeReview} />
+        ) : (
+          <Button className="min-h-[72px] text-xl" onClick={closeReview}>
+            Done
+          </Button>
+        )}
       </div>
 
       {fixing && <TimeSheet brew={brew} onClose={() => setFixing(false)} />}
-    </>
+    </div>
   );
 }

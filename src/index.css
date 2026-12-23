@@ -1,8 +1,9 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/host-grotesk/wght.css';
 
-/* Light values are sampled from the David OS screenshots. Dark is the same system inverted. */
+/* Three pours, three colors. Everything else stays neutral so color only ever means "pour". */
 :root {
+  --nav: calc(60px + max(8px, env(safe-area-inset-bottom)));
   color-scheme: dark;
   --page: #0d0e0f;
   --card: #1a1b1d;
@@ -16,11 +17,11 @@
   --on-solid: #17181a;
   --solid-field: #dfe1e1;
   --on-solid-muted: #5c6066;
-  --s1: #3b8bf5;
-  --s2: #f0702a;
-  --s3: #18a980;
+  --s1: #4a96fa;
+  --s2: #f57a36;
+  --s3: #22b98d;
+  --on-pour: #0d0e0f;
   --warn: #ff9a5c;
-  --lift: 0 -1px 0 #ffffff0d, 0 -18px 40px #00000080;
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -36,11 +37,11 @@
   --on-solid: #ffffff;
   --solid-field: #3c3d3e;
   --on-solid-muted: #b4b7bb;
-  --s1: #2070d8;
-  --s2: #d9570f;
-  --s3: #0a8767;
+  --s1: #1f69cc;
+  --s2: #c44c08;
+  --s3: #0a7d60;
+  --on-pour: #ffffff;
   --warn: #b3450a;
-  --lift: 0 -10px 30px #17181a14;
 }
 
 @theme inline {
@@ -60,8 +61,8 @@
   --color-s1: var(--s1);
   --color-s2: var(--s2);
   --color-s3: var(--s3);
+  --color-on-pour: var(--on-pour);
   --color-warn: var(--warn);
-  --shadow-lift: var(--lift);
   --radius-card: 26px;
   --ease-spring: cubic-bezier(0.22, 1.1, 0.36, 1);
 }

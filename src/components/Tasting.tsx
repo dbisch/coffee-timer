@@ -1,12 +1,11 @@
 import { ArrowRight, Star } from 'lucide-react';
 import { loadForNextBrew, updateBrew } from '../lib/actions';
 import { fmtRatio } from '../lib/format';
-import { suggest, TASTES, toggleTag, type Suggestion } from '../lib/suggest';
-import type { Window } from '../lib/recipe';
+import { TASTES, toggleTag, type Suggestion } from '../lib/suggest';
 import type { Brew } from '../lib/types';
 import { Button, cx } from './ui';
 
-export function TasteTags({ brew }: { brew: Brew }) {
+export function TasteTags({ brew, tone = 'bg-card' }: { brew: Brew; tone?: string }) {
   return (
     <div role="group" aria-label="Taste" className="grid grid-cols-2 gap-2">
       {TASTES.map((t, i) => {
@@ -17,11 +16,7 @@ export function TasteTags({ brew }: { brew: Brew }) {
             type="button"
             aria-pressed={on}
             onClick={() => updateBrew(brew.id, { tags: toggleTag(brew.tags, t.value) })}
-            className={cx(
-              'min-h-14 rounded-[18px] px-3 text-[15px] font-medium leading-tight',
-              i === 0 && 'col-span-2',
-              on ? 'bg-solid text-on-solid' : 'bg-field',
-            )}
+            className={cx('min-h-[60px] rounded-[20px] px-3 text-[16px] font-medium leading-tight', i === 0 && 'col-span-2', on ? 'bg-solid text-on-solid' : tone)}
           >
             {t.label}
           </button>
@@ -45,7 +40,7 @@ export function Rating({ brew }: { brew: Brew }) {
             onClick={() => updateBrew(brew.id, { rating: brew.rating === n ? null : n })}
             className="grid h-14 flex-1 place-items-center"
           >
-            <Star size={30} strokeWidth={1.8} className={on ? 'text-ink' : 'text-soft'} fill={on ? 'currentColor' : 'none'} aria-hidden />
+            <Star size={28} strokeWidth={1.8} className={on ? 'text-ink' : 'text-soft'} fill={on ? 'currentColor' : 'none'} aria-hidden />
           </button>
         );
       })}
@@ -53,7 +48,7 @@ export function Rating({ brew }: { brew: Brew }) {
   );
 }
 
-export function NoteField({ brew, className = 'bg-field' }: { brew: Brew; className?: string }) {
+export function NoteField({ brew, tone = 'bg-card' }: { brew: Brew; tone?: string }) {
   return (
     <input
       aria-label="Note"
@@ -62,29 +57,24 @@ export function NoteField({ brew, className = 'bg-field' }: { brew: Brew; classN
       autoComplete="off"
       value={brew.note}
       onChange={(e) => updateBrew(brew.id, { note: e.target.value })}
-      className={cx('h-14 w-full rounded-[18px] px-4', className)}
+      className={cx('h-14 w-full rounded-[20px] px-4', tone)}
     />
   );
 }
 
-function appliedMessage(s: Suggestion): string {
-  return `Next brew: ${s.next.grind} at ${fmtRatio(s.next.ratio)}`;
-}
-
-export function SuggestionCard({ brew, window, onApplied }: { brew: Brew; window: Window; onApplied: () => void }) {
-  const s = suggest(brew, window);
-  if (!s) return null;
+/** What to do differently, said once: the change itself is the headline. */
+export function SuggestionCard({ suggestion: s, tone = 'bg-card' }: { suggestion: Suggestion; tone?: string }) {
   return (
-    <section key={s.headline} aria-live="polite" className="rise rounded-card bg-solid p-[18px] text-on-solid">
-      <h2 className="display text-[27px]">{s.headline}</h2>
-      <p className="mt-2 text-[15px] text-on-solid-muted">{s.reason}</p>
+    <section key={s.headline} aria-live="polite" className={cx('rise rounded-card p-[18px]', tone)}>
+      <p className="text-[15px] text-muted">Next brew</p>
+      <h2 className="display mt-1 text-[30px]">{s.headline}</h2>
       {s.changes.length > 0 && (
-        <dl className="mt-4 grid gap-2">
+        <dl className="mt-2.5 flex flex-wrap gap-x-6 gap-y-1">
           {s.changes.map((c) => (
-            <div key={c.label} className="flex min-h-14 items-center rounded-[18px] bg-solid-field px-4">
-              <dt className="text-[15px]">{c.label}</dt>
-              <dd className="title ml-auto flex items-center gap-2 text-xl">
-                <span className="opacity-60">{c.from}</span>
+            <div key={c.label} className="title flex items-center gap-2 text-xl">
+              <dt className="sr-only">{c.label}</dt>
+              <dd className="flex items-center gap-2">
+                <span className="text-muted">{c.from}</span>
                 <ArrowRight size={18} aria-label="to" />
                 {c.to}
               </dd>
@@ -92,16 +82,21 @@ export function SuggestionCard({ brew, window, onApplied }: { brew: Brew; window
           ))}
         </dl>
       )}
-      <Button
-        tone="invert"
-        className="mt-4"
-        onClick={() => {
-          loadForNextBrew(s.next, appliedMessage(s));
-          onApplied();
-        }}
-      >
-        {s.changes.length > 0 ? 'Apply Suggestion to Next Brew' : 'Use Same Recipe Next Brew'}
-      </Button>
+      <p className="mt-2.5 text-[15px] text-muted">{s.reason}</p>
     </section>
+  );
+}
+
+export function ApplyButton({ suggestion: s, onApplied }: { suggestion: Suggestion; onApplied: () => void }) {
+  return (
+    <Button
+      className="min-h-[72px] text-lg"
+      onClick={() => {
+        loadForNextBrew(s.next, `Next brew: ${s.next.grind} at ${fmtRatio(s.next.ratio)}`);
+        onApplied();
+      }}
+    >
+      {s.changes.length > 0 ? 'Apply Suggestion to Next Brew' : 'Use Same Recipe Next Brew'}
+    </Button>
   );
 }

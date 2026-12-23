@@ -193,13 +193,3 @@ function build(recipe: Recipe, plan: Plan, balanced: boolean): Suggestion {
   const text = headlines.join(', ') || (balanced ? 'Keep this recipe' : 'Hold the grind, pour evenly');
   return { headline: text[0]!.toUpperCase() + text.slice(1), reason, changes, next };
 }
-
-/** One short line for the home screen: how the next brew differs from the last one. */
-export function compareToLast(next: Recipe, last: Recipe): string {
-  const clicks = toClicks(next.grind) - toClicks(last.grind);
-  if (clicks !== 0) return `${plural(Math.abs(clicks), 'click')} ${clicks > 0 ? 'coarser' : 'finer'}`;
-  if (next.ratio !== last.ratio) return next.ratio > last.ratio ? 'a little more water' : 'a little less water';
-  if (next.dose !== last.dose) return next.dose > last.dose ? 'a bigger brew' : 'a smaller brew';
-  if (next.schedule.finalEnd !== last.schedule.finalEnd) return next.schedule.finalEnd > last.schedule.finalEnd ? 'a slower pour' : 'a quicker pour';
-  return 'same as last time';
-}
