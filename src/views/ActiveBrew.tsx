@@ -2,7 +2,7 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import { completeDrawdown, resetBrew, togglePause } from '../lib/actions';
 import { fmtClock } from '../lib/format';
 import { useElapsed, useStageChimes, useWakeLock } from '../lib/hooks';
-import { gramsAt, paceAt, stageIndexAt, stagesFor, windowFor } from '../lib/recipe';
+import { BLOOM_POUR_SECONDS, gramsAt, paceAt, stageIndexAt, stagesFor, windowFor } from '../lib/recipe';
 import { unlockAudio } from '../lib/sound';
 import { useStore } from '../lib/store';
 import type { Timer } from '../lib/types';
@@ -13,12 +13,10 @@ import { Button, cx, RoundButton } from '../components/ui';
 /** Past this, the brew was probably forgotten, so let the phone sleep again. */
 const FORGOTTEN_SECONDS = 15 * 60;
 
-const HEADINGS = ['Bloom with', 'First pour to', 'Final pour to'];
-
 function Headline({ label, value, unit }: { label: string; value: string; unit?: string }) {
   return (
     <>
-      <p className="display text-[30px]">{label}</p>
+      <p className="display whitespace-nowrap text-[min(30px,8vw)]">{label}</p>
       <p className="rise display -ml-1 whitespace-nowrap text-[min(29vw,17dvh,128px)] leading-none!">
         {value}
         {unit && <span className="display ml-[0.12em] text-[0.45em]">{unit}</span>}
@@ -58,7 +56,23 @@ export function ActiveBrew({ timer }: { timer: Extract<Timer, { phase: 'active' 
 
   // Whole seconds, so the countdown and the elapsed clock change on the same tick.
   const left = stage ? stage.end - whole : 0;
-  const upcoming = next ? `${next.name.toLowerCase()} to ${next.target} g` : 'stop and let it drain';
+  // Only ever say what to do now. A "then stop" under a running countdown reads as "stop".
+  const resting = index === 0 && sec >= BLOOM_POUR_SECONDS;
+  const action = !stage ? (whole < pourEnd + 6 ? 'Stop pouring' : 'Let it drain') : resting ? 'Wait' : index === 2 ? 'Keep pouring to' : 'Pour now to';
+  const soon = left <= 5;
+  const detail = resting
+    ? soon
+      ? 'Get ready to pour'
+      : `Start pouring at ${fmtClock(stage!.end)}`
+    : index === 0
+      ? 'Wet all the grounds'
+      : index === 1
+        ? soon
+          ? 'Don’t stop, keep going to ' + next!.target + ' g'
+          : `left to reach ${stage!.target} g`
+        : soon
+          ? `Almost there, stop at ${water} g`
+          : `left to reach ${water} g, your last pour`;
   const drainNote = forgotten
     ? 'Forgot to tap? Mark it complete, then fix the time.'
     : recipe.finalSwirl && whole < pourEnd + 15
@@ -91,11 +105,11 @@ export function ActiveBrew({ timer }: { timer: Extract<Timer, { phase: 'active' 
           marks={stages.map((s, i) => ({ at: s.target / water, label: `${s.target} g`, strong: i === index }))}
           tag={pace === null ? null : `${pace} g now`}
           dim={paused}
-          top={<Headline key={index} label={HEADINGS[index]!} value={String(stage.target)} unit="g" />}
+          top={resting ? <Headline key="rest" label={action} value={fmtClock(left)} /> : <Headline key={index} label={action} value={String(stage.target)} unit="g" />}
           bottom={
             <>
-              <p className="display text-[60px] leading-none!">{fmtClock(left)}</p>
-              <p className="mt-1.5 text-[17px] leading-snug">{left <= 5 ? <span className="font-semibold">Get ready: {upcoming}</span> : <>then {upcoming}</>}</p>
+              {index > 0 && <p className="display text-[60px] leading-none!">{fmtClock(left)}</p>}
+              <p className={cx('mt-1.5 leading-snug', index === 0 ? 'title text-[24px]' : 'text-[17px]', soon && 'font-semibold')}>{detail}</p>
             </>
           }
         />
@@ -107,13 +121,13 @@ export function ActiveBrew({ timer }: { timer: Extract<Timer, { phase: 'active' 
           closesLabel={fmtClock(window.max)}
           inWindow={whole >= window.min && whole <= window.max}
           dim={paused}
-          top={<Headline label="Draining" value={fmtClock(sec)} />}
+          top={<Headline label={action} value={fmtClock(sec)} />}
           bottom={<p className="title text-[24px] leading-tight">{drainNote}</p>}
         />
       )}
 
       <p className="sr-only" aria-live="assertive">
-        {stage ? `${HEADINGS[index]} ${stage.target} grams` : 'Pouring done. Let it drain.'}
+        {stage && !resting ? `${action} ${stage.target} grams` : action}
       </p>
 
       <div className="pb-safe flex shrink-0 items-center gap-2.5 pt-3">

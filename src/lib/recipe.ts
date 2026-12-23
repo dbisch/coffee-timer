@@ -80,7 +80,7 @@ export function paceAt(stages: readonly Stage[], seconds: number): number | null
 }
 
 /** The bloom goes in fast and then rests, so the jug fills to its mark early and waits there. */
-const BLOOM_POUR_SECONDS = 10;
+export const BLOOM_POUR_SECONDS = 10;
 
 /** Grams that should be in the brewer at this second. Drives the jug; paceAt is the number we show. */
 export function gramsAt(stages: readonly Stage[], seconds: number): number {
