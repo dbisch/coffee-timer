@@ -10,6 +10,7 @@ import { unlockAudio } from '../lib/sound';
 import { useStore } from '../lib/store';
 import { GrindSheet } from '../components/GrindSheet';
 import { DoseSheet, RatioSheet, ScheduleSheet } from '../components/RecipeSheets';
+import { Logo } from '../components/Logo';
 import { STAGE_COLORS } from '../components/Stripes';
 import { Button, cx, RoundButton } from '../components/ui';
 
@@ -73,7 +74,8 @@ export function BrewHome({ onOpenBeans, onOpenSetup }: { onOpenBeans: () => void
   return (
     <div className="flex min-h-[calc(100dvh-env(safe-area-inset-top)-var(--nav))] flex-col">
       <header className="flex h-16 shrink-0 items-center justify-between gap-3">
-        <button type="button" onClick={onOpenBeans} className="min-h-12 min-w-0 text-left">
+        <Logo className="h-[34px] w-7 shrink-0" />
+        <button type="button" onClick={onOpenBeans} className="min-h-12 min-w-0 flex-1 text-left">
           <span className="title flex items-center gap-1 text-[17px]">
             <span className="truncate">{bag?.name ?? 'No beans yet'}</span>
             <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
