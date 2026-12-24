@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { setRecipe } from '../lib/actions';
-import { fmtRatio } from '../lib/format';
+import { fmtClock, fmtRatio } from '../lib/format';
 import { grindBatches } from '../lib/grind';
 import { DEFAULT_SCHEDULE, LIMITS, RATIO_CHIPS, scheduleError, stagesFor, waterFor } from '../lib/recipe';
 import type { Recipe, Schedule } from '../lib/types';
@@ -102,16 +102,22 @@ export function ScheduleSheet({ recipe, onClose }: { recipe: Recipe; onClose: ()
           {heading(0, 'Bloom')}
           <div className="grid grid-cols-2 gap-2.5">
             <NumberField label="Times the dose" unit="×" step={0.5} value={draft.bloomMultiple} onChange={set('bloomMultiple')} {...LIMITS.bloomMultiple} />
-            <ClockField label="Ends at" value={draft.bloomEnd} onChange={set('bloomEnd')} {...LIMITS.stageSeconds} />
+            <ClockField label="First pour at" value={draft.bloomEnd} onChange={set('bloomEnd')} {...LIMITS.stageSeconds} />
           </div>
           <div className="mt-6">{heading(1, 'First pour')}</div>
           <div className="grid grid-cols-2 gap-2.5">
             <NumberField label="Share of water" unit="%" step={5} value={draft.mainPct} onChange={set('mainPct')} {...LIMITS.mainPct} />
-            <ClockField label="Ends at" value={draft.mainEnd} onChange={set('mainEnd')} {...LIMITS.stageSeconds} />
+            <NumberField label="Then wait" unit="s" step={5} value={draft.mainRest} onChange={set('mainRest')} {...LIMITS.restSeconds} />
           </div>
+          {complete && !error && (
+            <p className="mt-2 text-[15px] text-muted">
+              Pour until {fmtClock(draft.mainEnd! - draft.mainRest!)}
+              {draft.mainRest! > 0 ? ', then let some drain.' : ', then keep going.'}
+            </p>
+          )}
           <div className="mt-6">{heading(2, 'Final pour')}</div>
-          <div className="grid grid-cols-2 items-end gap-2.5">
-            <p className="flex h-14 items-center text-[15px] text-muted">All of the water</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            <ClockField label="Starts at" value={draft.mainEnd} onChange={set('mainEnd')} {...LIMITS.stageSeconds} />
             <ClockField label="Ends at" value={draft.finalEnd} onChange={set('finalEnd')} {...LIMITS.stageSeconds} />
           </div>
           <div className="mt-3">

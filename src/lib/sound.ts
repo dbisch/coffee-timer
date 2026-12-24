@@ -28,11 +28,13 @@ function tone(ac: AudioContext, freq: number, at: number, length: number, peak: 
   osc.stop(at + length + 0.05);
 }
 
-/** Each stage climbs a note, and the end of pouring falls back, so they can be told apart by ear. */
+/** Each stage climbs a note, and the end of pouring falls back, so they can be told apart by ear.
+ * In order: first pour, final pour, done pouring, stop and wait. */
 const CHIMES = [
   [523.25, 783.99],
   [659.25, 987.77],
   [987.77, 659.25, 523.25],
+  [659.25, 523.25],
 ];
 
 export function chime(index: number): void {

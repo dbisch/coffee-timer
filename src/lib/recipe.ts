@@ -6,6 +6,7 @@ export const LIMITS = {
   bloomMultiple: { min: 1, max: 4 },
   mainPct: { min: 30, max: 90 },
   bagGrams: { min: 1, max: 5000 },
+  restSeconds: { min: 0, max: 120 },
   stageSeconds: { min: 10, max: 600 },
   totalMs: { min: 1000, max: 24 * 3600 * 1000 },
 } as const;
@@ -18,6 +19,7 @@ export const DEFAULT_SCHEDULE: Schedule = {
   mainPct: 60,
   bloomEnd: 45,
   mainEnd: 105,
+  mainRest: 30,
   finalEnd: 150,
 };
 
@@ -36,18 +38,23 @@ export function waterFor(dose: number, ratio: number): number {
 export interface Stage {
   name: string;
   start: number;
+  /** When to stop pouring. From here to `end` is a wait. */
+  pourEnd: number;
   end: number;
   /** What the scale should read when the stage's pour is done. */
   target: number;
 }
 
+/** The bloom goes in fast and then rests. */
+const BLOOM_POUR_SECONDS = 10;
+
 export function stagesFor(recipe: Recipe): [Stage, Stage, Stage] {
   const { dose, ratio, schedule: s } = recipe;
   const water = waterFor(dose, ratio);
   return [
-    { name: 'Bloom', start: 0, end: s.bloomEnd, target: Math.round(dose * s.bloomMultiple) },
-    { name: 'First pour', start: s.bloomEnd, end: s.mainEnd, target: Math.round((water * s.mainPct) / 100) },
-    { name: 'Final pour', start: s.mainEnd, end: s.finalEnd, target: water },
+    { name: 'Bloom', start: 0, pourEnd: Math.min(BLOOM_POUR_SECONDS, s.bloomEnd), end: s.bloomEnd, target: Math.round(dose * s.bloomMultiple) },
+    { name: 'First pour', start: s.bloomEnd, pourEnd: s.mainEnd - s.mainRest, end: s.mainEnd, target: Math.round((water * s.mainPct) / 100) },
+    { name: 'Final pour', start: s.mainEnd, pourEnd: s.finalEnd, end: s.finalEnd, target: water },
   ];
 }
 
@@ -55,8 +62,9 @@ export function stagesFor(recipe: Recipe): [Stage, Stage, Stage] {
 export function scheduleError(recipe: Recipe): string | null {
   const { min, max } = LIMITS.stageSeconds;
   const [bloom, main, final] = stagesFor(recipe);
-  for (const s of [bloom, main, final]) {
-    if (s.end - s.start < min) return `${s.name} needs at least ${min} seconds`;
+  if (bloom.end < min) return `Bloom needs at least ${min} seconds`;
+  for (const s of [main, final]) {
+    if (s.pourEnd - s.start < min) return `${s.name} needs at least ${min} seconds of pouring`;
   }
   if (final.end > max) return 'The last pour has to end within 10 minutes';
   if (bloom.target >= main.target) return 'The bloom has to be lighter than the first pour target';
@@ -69,27 +77,20 @@ export function stageIndexAt(stages: readonly Stage[], seconds: number): number 
   return i === -1 ? stages.length : i;
 }
 
-/** Scale reading for a steady pour across the stage. The bloom is one quick pour, so it has no pace. */
-export function paceAt(stages: readonly Stage[], seconds: number): number | null {
-  const i = stageIndexAt(stages, seconds);
-  const stage = stages[i];
-  const prev = stages[i - 1];
-  if (!stage || !prev) return null;
-  const t = (seconds - stage.start) / (stage.end - stage.start);
-  return Math.round(prev.target + (stage.target - prev.target) * t);
-}
-
-/** The bloom goes in fast and then rests, so the jug fills to its mark early and waits there. */
-export const BLOOM_POUR_SECONDS = 10;
-
-/** Grams that should be in the brewer at this second. Drives the jug; paceAt is the number we show. */
+/** Grams that should be in the brewer at this second: a steady pour, then level through the wait. */
 export function gramsAt(stages: readonly Stage[], seconds: number): number {
   const i = stageIndexAt(stages, seconds);
   const stage = stages[i];
   if (!stage) return stages.at(-1)!.target;
-  const prev = stages[i - 1];
-  if (!prev) return stage.target * Math.min(1, seconds / BLOOM_POUR_SECONDS);
-  return prev.target + ((stage.target - prev.target) * (seconds - stage.start)) / (stage.end - stage.start);
+  const from = stages[i - 1]?.target ?? 0;
+  return from + (stage.target - from) * Math.min(1, (seconds - stage.start) / (stage.pourEnd - stage.start));
+}
+
+/** The scale reading worth showing. The bloom is one quick pour and a wait has nothing to chase, so neither has one. */
+export function paceAt(stages: readonly Stage[], seconds: number): number | null {
+  const i = stageIndexAt(stages, seconds);
+  const stage = stages[i];
+  return !stage || i === 0 || seconds >= stage.pourEnd ? null : Math.round(gramsAt(stages, seconds));
 }
 
 export interface Window {

@@ -5,7 +5,7 @@ import { bagLevel } from '../lib/bags';
 import { fmtClock, fmtNum, fmtRatio, plural } from '../lib/format';
 import { grindBatches, MAX_CLICKS, MIN_CLICKS, shiftGrind, toClicks } from '../lib/grind';
 import { useTween } from '../lib/hooks';
-import { DOSE_CHIPS, LIMITS, RATIO_CHIPS, scheduleError, stagesFor, waterFor } from '../lib/recipe';
+import { DOSE_CHIPS, LIMITS, RATIO_CHIPS, scheduleError, stagesFor, waterFor, type Stage } from '../lib/recipe';
 import { unlockAudio } from '../lib/sound';
 import { useStore } from '../lib/store';
 import { GrindSheet } from '../components/GrindSheet';
@@ -43,6 +43,12 @@ function DoseButton({ on, label, onClick, children }: { on: boolean; label: stri
       {children}
     </button>
   );
+}
+
+/** Solid while pouring, faded while waiting. */
+function barMask(s: Stage): string {
+  const stop = `${((s.pourEnd - s.start) / (s.end - s.start)) * 100}%`;
+  return `linear-gradient(90deg, #000 ${stop}, #0005 ${stop})`;
 }
 
 type SheetName = 'grind' | 'dose' | 'ratio' | 'schedule';
@@ -113,16 +119,16 @@ export function BrewHome({ onOpenBeans, onOpenSetup }: { onOpenBeans: () => void
 
       <button type="button" onClick={() => setSheet('schedule')} aria-label="Edit pours" className="shrink-0 pb-4 pt-3.5 text-left active:scale-[0.99]!">
         <span className="mb-3 flex justify-between text-[17px]">
-          <span className="text-muted">In three pours{recipe.finalSwirl && ', then swirl'}</span>
+          <span className="text-muted">Three pours, done at {fmtClock(recipe.schedule.finalEnd)}{recipe.finalSwirl && ', then swirl'}</span>
           <span className="font-medium">Edit</span>
         </span>
         <span className="flex gap-1.5">
           {stages.map((s, i) => (
             <span key={s.name} className="min-w-[84px] basis-0 min-[370px]:min-w-[106px]" style={{ flexGrow: s.end - s.start }}>
-              <span className="mx-1 block h-3 -skew-x-[30deg] rounded-[4px]" style={{ background: STAGE_COLORS[i] }} />
-              <span className="mt-2 block text-[15px] min-[370px]:whitespace-nowrap">
+              <span className="mx-1 block h-3 -skew-x-[30deg] rounded-[4px]" style={{ background: STAGE_COLORS[i], maskImage: barMask(s) }} />
+              <span className="mt-2 block text-[13px] min-[370px]:whitespace-nowrap min-[420px]:text-[15px]">
                 <span className="font-medium">{s.target} g</span>
-                <span className="text-muted"> by {fmtClock(s.end)}</span>
+                <span className="text-muted"> from {fmtClock(s.start)}</span>
               </span>
             </span>
           ))}

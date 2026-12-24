@@ -1,8 +1,8 @@
 import { Pause, Play, RotateCcw } from 'lucide-react';
 import { completeDrawdown, resetBrew, togglePause } from '../lib/actions';
 import { fmtClock } from '../lib/format';
-import { useElapsed, useStageChimes, useWakeLock } from '../lib/hooks';
-import { BLOOM_POUR_SECONDS, gramsAt, paceAt, stageIndexAt, stagesFor, windowFor } from '../lib/recipe';
+import { useElapsed, useStageChimes, useWakeLock, type Cue } from '../lib/hooks';
+import { gramsAt, paceAt, stageIndexAt, stagesFor, windowFor } from '../lib/recipe';
 import { unlockAudio } from '../lib/sound';
 import { useStore } from '../lib/store';
 import type { Timer } from '../lib/types';
@@ -37,13 +37,19 @@ export function ActiveBrew({ timer }: { timer: Extract<Timer, { phase: 'active' 
   const stages = stagesFor(recipe);
   const index = stageIndexAt(stages, sec);
   const stage = stages[index];
-  const next = stages[index + 1];
   const water = stages[2].target;
   const pourEnd = recipe.schedule.finalEnd;
   const window = windowFor(recipe.dose, settings);
 
   const wake = useWakeLock(!paused && !forgotten);
-  useStageChimes(ms, stages.map((s) => s.end), settings.sound);
+  const noWait = stages[1].pourEnd === stages[1].end;
+  const cues: Cue[] = [
+    { at: stages[0].end, sound: 0 },
+    ...(noWait ? [] : [{ at: stages[1].pourEnd, sound: 3 }]),
+    { at: stages[1].end, sound: 1 },
+    { at: stages[2].end, sound: 2 },
+  ];
+  useStageChimes(ms, cues, settings.sound);
 
   const toggle = () => {
     unlockAudio();
@@ -54,25 +60,35 @@ export function ActiveBrew({ timer }: { timer: Extract<Timer, { phase: 'active' 
   const drained = (t: number) => Math.min(1, Math.max(0, (window.max - t) / Math.max(1, window.max - pourEnd)));
   const pace = paceAt(stages, sec);
 
-  // Whole seconds, so the countdown and the elapsed clock change on the same tick.
-  const left = stage ? stage.end - whole : 0;
   // Only ever say what to do now. A "then stop" under a running countdown reads as "stop".
-  const resting = index === 0 && sec >= BLOOM_POUR_SECONDS;
-  const action = !stage ? (whole < pourEnd + 6 ? 'Stop pouring' : 'Let it drain') : resting ? 'Wait' : index === 2 ? 'Keep pouring to' : 'Pour now to';
+  const resting = !!stage && sec >= stage.pourEnd;
+  // Whole seconds, so the countdown and the elapsed clock change on the same tick.
+  const left = stage ? (resting ? stage.end : stage.pourEnd) - whole : 0;
   const soon = left <= 5;
-  const detail = resting
-    ? soon
-      ? 'Get ready to pour'
-      : `Start pouring at ${fmtClock(stage!.end)}`
-    : index === 0
-      ? 'Wet all the grounds'
-      : index === 1
-        ? soon
-          ? 'Don’t stop, keep going to ' + next!.target + ' g'
-          : `left to reach ${stage!.target} g`
+  const action = !stage
+    ? whole < pourEnd + 6
+      ? 'Stop pouring'
+      : 'Let it drain'
+    : resting
+      ? 'Wait'
+      : index === 2 && noWait
+        ? 'Keep pouring to'
+        : 'Pour now to';
+  const detail = !stage
+    ? ''
+    : resting
+      ? soon
+        ? 'Get ready to pour'
+        : index === 0
+          ? `Start pouring at ${fmtClock(stage.end)}`
+          : `Let some drain, final pour at ${fmtClock(stage.end)}`
+      : index === 0
+        ? 'Wet all the grounds'
         : soon
-          ? `Almost there, stop at ${water} g`
-          : `left to reach ${water} g, your last pour`;
+          ? index === 1 && noWait
+            ? `Don’t stop, keep going to ${water} g`
+            : `Almost there, stop at ${stage.target} g`
+          : `left to reach ${stage.target} g${index === 2 ? ', your last pour' : ''}`;
   const drainNote = forgotten
     ? 'Forgot to tap? Mark it complete, then fix the time.'
     : recipe.finalSwirl && whole < pourEnd + 15
@@ -105,11 +121,11 @@ export function ActiveBrew({ timer }: { timer: Extract<Timer, { phase: 'active' 
           marks={stages.map((s, i) => ({ at: s.target / water, label: `${s.target} g`, strong: i === index }))}
           tag={pace === null ? null : `${pace} g now`}
           dim={paused}
-          top={resting ? <Headline key="rest" label={action} value={fmtClock(left)} /> : <Headline key={index} label={action} value={String(stage.target)} unit="g" />}
+          top={resting ? <Headline key={`wait-${index}`} label={action} value={fmtClock(left)} /> : <Headline key={index} label={action} value={String(stage.target)} unit="g" />}
           bottom={
             <>
-              {index > 0 && <p className="display text-[60px] leading-none!">{fmtClock(left)}</p>}
-              <p className={cx('mt-1.5 leading-snug', index === 0 ? 'title text-[24px]' : 'text-[17px]', soon && 'font-semibold')}>{detail}</p>
+              {index > 0 && !resting && <p className="display text-[60px] leading-none!">{fmtClock(left)}</p>}
+              <p className={cx('mt-1.5 leading-snug', index === 0 || resting ? 'title text-[24px]' : 'text-[17px]', soon && 'font-semibold')}>{detail}</p>
             </>
           }
         />

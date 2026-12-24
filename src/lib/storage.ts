@@ -1,7 +1,7 @@
 import type { AppData, AppState, Bag, Brew, Clock, Recipe, Settings, TasteTag, Timer } from './types';
 import { parseIsoDay } from './format';
 import { parseGrind } from './grind';
-import { LIMITS, scheduleError, waterFor } from './recipe';
+import { DEFAULT_SCHEDULE, LIMITS, scheduleError, waterFor } from './recipe';
 import { ROASTS } from './bags';
 import { TASTES } from './suggest';
 
@@ -40,9 +40,13 @@ function list(v: unknown, what: string): unknown[] {
 
 function parseRecipe(v: unknown, what: string): Recipe {
   const o = obj(v, what);
-  const s = obj(o.schedule, `${what} schedule`);
+  const s = { ...obj(o.schedule, `${what} schedule`) };
   const grind = parseGrind(str(o.grind, `${what} grind`, 20));
   if (!grind.ok) throw new Error(`${what} grind: ${grind.error}`);
+  // Saved before the wait existed. Give it the usual one, as long as 10 seconds of pouring still fit.
+  if (s.mainRest === undefined && typeof s.mainEnd === 'number' && typeof s.bloomEnd === 'number') {
+    s.mainRest = Math.max(0, Math.min(DEFAULT_SCHEDULE.mainRest, s.mainEnd - s.bloomEnd - LIMITS.stageSeconds.min));
+  }
   const time = (key: string) => num(s[key], `${what} pour time`, 1, LIMITS.stageSeconds.max);
   const recipe: Recipe = {
     dose: num(o.dose, `${what} dose`, LIMITS.dose.min, LIMITS.dose.max),
@@ -53,6 +57,7 @@ function parseRecipe(v: unknown, what: string): Recipe {
       mainPct: num(s.mainPct, `${what} first pour`, LIMITS.mainPct.min, LIMITS.mainPct.max),
       bloomEnd: time('bloomEnd'),
       mainEnd: time('mainEnd'),
+      mainRest: num(s.mainRest, `${what} wait`, LIMITS.restSeconds.min, LIMITS.restSeconds.max),
       finalEnd: time('finalEnd'),
     },
     finalSwirl: bool(o.finalSwirl, `${what} final swirl`),

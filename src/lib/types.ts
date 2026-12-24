@@ -6,7 +6,10 @@ export interface Schedule {
   bloomMultiple: number;
   mainPct: number;
   bloomEnd: number;
+  /** When the final pour starts. */
   mainEnd: number;
+  /** Seconds to wait before the final pour, so some water drains first. 0 pours straight through. */
+  mainRest: number;
   finalEnd: number;
 }
 

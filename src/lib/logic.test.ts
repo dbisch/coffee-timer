@@ -55,16 +55,22 @@ describe('recipe', () => {
   });
   it('paces the main pours but not the bloom', () => {
     const s = stagesFor(recipe());
-    expect([10, 45, 75, 105, 150].map((t) => paceAt(s, t))).toEqual([null, 40, 116, 192, null]);
+    expect([10, 45, 75, 105, 150].map((t) => paceAt(s, t))).toEqual([null, 40, null, 192, null]);
+    expect([60, 74, 90].map((t) => paceAt(s, t))).toEqual([116, 187, null]);
   });
   it('fills the jug to the bloom, holds, then follows the pours', () => {
     const s = stagesFor(recipe());
-    expect([0, 5, 10, 44, 75, 105, 150, 400].map((t) => gramsAt(s, t))).toEqual([0, 20, 40, 40, 116, 192, 320, 320]);
+    expect([0, 5, 10, 44, 60, 75, 104, 105, 150, 400].map((t) => gramsAt(s, t))).toEqual([0, 20, 40, 40, 116, 192, 192, 192, 320, 320]);
+  });
+  it('pours straight through when the wait is 0', () => {
+    const s = stagesFor(recipe({ schedule: { ...DEFAULT_RECIPE.schedule, mainRest: 0 } }));
+    expect([75, 104.9].map((t) => paceAt(s, t))).toEqual([116, 192]);
   });
   it('rejects impossible schedules', () => {
     const sch = DEFAULT_RECIPE.schedule;
     expect(scheduleError(recipe())).toBeNull();
     expect(scheduleError(recipe({ schedule: { ...sch, mainEnd: 40 } }))).toMatch(/First pour/);
+    expect(scheduleError(recipe({ schedule: { ...sch, mainRest: 55 } }))).toMatch(/First pour/);
     expect(scheduleError(recipe({ ratio: 12, schedule: { ...sch, bloomMultiple: 4, mainPct: 30 } }))).toMatch(/bloom/);
   });
   it('moves the window with dose and judges in whole seconds', () => {
@@ -181,6 +187,15 @@ describe('storage', () => {
     expect(mutate((d) => (d.bags[0].startGrams = -5))).toThrow(/Bag 1 weight/);
     expect(mutate((d) => (d.bags[0].roastDate = '2026-02-31'))).toThrow(/roast date/);
     expect(mutate((d) => (d.brews[1].id = d.brews[0].id))).toThrow(/same id/);
+  });
+  it('gives schedules saved before the wait existed a wait that fits', () => {
+    const old = (mainEnd: number) => {
+      const f = JSON.parse(serializeBackup(state, NOW));
+      delete f.data.recipe.schedule.mainRest;
+      f.data.recipe.schedule.mainEnd = mainEnd;
+      return parseBackup(JSON.stringify(f)).recipe.schedule.mainRest;
+    };
+    expect([old(105), old(65), old(55)]).toEqual([30, 10, 0]);
   });
   it('restores a brew in progress, and drops an unreadable timer', () => {
     const active = { ...state, timer: { phase: 'active', clock: { bankedMs: 0, startedAt: NOW }, recipe: DEFAULT_RECIPE, bagId: 'bag-cubano' } };

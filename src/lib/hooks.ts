@@ -26,12 +26,19 @@ export function useElapsed(clock: Clock): number {
   return elapsedMs(clock, now);
 }
 
-export function useStageChimes(ms: number, boundaries: readonly number[], enabled: boolean): void {
+export interface Cue {
+  /** Seconds */
+  at: number;
+  sound: number;
+}
+
+/** Cues have to be in time order. */
+export function useStageChimes(ms: number, cues: readonly Cue[], enabled: boolean): void {
   const prev = useRef(ms);
   useEffect(() => {
-    const i = crossedBoundary(prev.current, ms, boundaries);
+    const cue = cues[crossedBoundary(prev.current, ms, cues.map((c) => c.at))];
     prev.current = ms;
-    if (i >= 0 && enabled) chime(i);
+    if (cue && enabled) chime(cue.sound);
   });
   // After a reload or an interruption, any tap is enough to bring sound back.
   useEffect(() => {
